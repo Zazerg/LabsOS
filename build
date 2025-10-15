@@ -1,0 +1,27 @@
+#!/bin/bash
+rm -rf Compiled
+mkdir Compiled
+rm -f Compiled/libNumber.a
+g++ -c -fPIC Static/Number.cpp -IHeaders -o number.o --std=c++20
+ar rcs Compiled/libNumber.a number.o
+echo libNumber.a ok
+rm number.o
+g++ -fPIC Dynamic/RuntimeLoadedVector.cpp -IHeaders --std=c++20 -shared -LCompiled -lNumber -o Compiled/libRuntimeLoadedVector.so
+echo RuntimeLoadedVector.so ok
+g++ -fPIC -c Dynamic/Vector.cpp -IHeaders --std=c++20 -o vector.o
+case "$(uname)" in 
+	Darwin*)
+g++ -shared -o Compiled/libVector.so vector.o -LCompiled -lNumber -IHeaders -Wl,-install_name,@rpath/libVector.so
+g++ Main.cpp -LCompiled -lNumber -lVector -IHeaders -Wl,-rpath,@executable_path -o Compiled/main
+;;
+Linux*)
+g++ -shared -o Compiled/libVector.so vector.o -LCompiled -lNumber -IHeaders
+g++ Main.cpp -LCompiled -lNumber -lVector -IHeaders -Wl,-rpath,\$ORIGIN -o Compiled/main
+;;
+esac
+echo libVector.so ok
+rm vector.o
+cd Compiled
+echo Runing program:
+echo
+./main
